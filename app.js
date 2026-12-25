@@ -40,7 +40,7 @@ function render(ms, m) {
   const show = m.elapsed > -15 && m.elapsed < sound.DURATION;
   $("rehearse").hidden = show && !rehearsing;
   set("rehearse", rehearsing ? "Завершить репетицию" : "Репетиция");
-  set("sound", { off: "Включить звук", loading: "Загружаю звук…", on: "Звук включён", muted: "Звук выключен", error: "Нет звука, повторить" }[audio]);
+  set("sound", { off: "Включить звук", loading: `Загружаю звук ${Math.floor(sound.progress * 100)}%`, on: "Звук включён", muted: "Звук выключен", error: "Нет звука, повторить" }[audio]);
   $("sound").classList.toggle("primary", audio === "off" || audio === "error");
 }
 

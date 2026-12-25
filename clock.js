@@ -8,7 +8,7 @@ export async function sync() {
   for (let i = 0; i < 8; i++) {
     try {
       const sent = Date.now();
-      const response = await fetch(`icon.png?now=${sent}`, { method: "HEAD", cache: "no-store" });
+      const response = await fetch(`icon.png?now=${sent}`, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(3000) });
       const received = Date.now();
       const server = Date.parse(response.headers.get("date"));
       const age = Number(response.headers.get("age") || 0);

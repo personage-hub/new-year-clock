@@ -1,12 +1,14 @@
+import { download } from "./download.js";
+
 // Звук запускается по часам аудиосистемы, поэтому музыка вступает ровно в полночь.
 let context, gain, buffer, source, startedAt = 0, startedFrom = 0, file, loading;
 export const DURATION = 120;
+/** Доля скачанной музыки, 0…1. */
+export let progress = 0;
 
 /** Скачивает музыку заранее, чтобы к нажатию и тем более к полуночи она уже была на устройстве. */
 export function preload() {
-  file ||= fetch("show.mp3")
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .catch(error => { file = null; throw error; });
+  file ||= download(value => { progress = value; });
   return file;
 }
 
