@@ -12,9 +12,12 @@ export function count(path, title, isEvent = true) {
 }
 
 /** Посетители страницы или события с указанной даты; null — счётчик недоступен. */
-async function visitors(path, start) {
-  // Ответы кэшируются на часы. Метка раз в 10 минут одна на всех, поэтому запросов мало.
-  const query = new URLSearchParams({ start, v: Math.floor(Date.now() / 600000) });
+async function visitors(path, start, ms) {
+  // Сервис помнит ответ до 4 часов отдельно для каждого периода. Дата окончания в будущем на число
+  // не влияет, поэтому сдвигаем её раз в 20 минут — одинаково для всех, чтобы запросов было мало.
+  const slot = Math.floor(ms / 1200000) % 15;
+  const end = new Date(Math.max(ms, Date.parse(start)) + (2 + slot) * 86400000).toISOString().slice(0, 10);
+  const query = new URLSearchParams({ start, end });
   const response = await fetch(`https://newyearclock.goatcounter.com/counter/${encodeURIComponent(path)}.json?${query}`,
     { credentials: "omit", referrerPolicy: "origin", signal: AbortSignal.timeout(8000) }).catch(() => null);
   if (response?.status === 404) return 0; // событий ещё не было
@@ -27,7 +30,7 @@ export async function together({ year, isNewYearDay }, ms) {
   const eve = `${year - 1}-12-31`, today = new Date(ms).toISOString().slice(0, 10);
   const since = isNewYearDay || today > eve ? eve : today;
   try {
-    const [telegram, browser, met] = await Promise.all([visitors("/telegram", since), visitors("/browser", since), visitors("midnight", eve)]);
+    const [telegram, browser, met] = await Promise.all([visitors("/telegram", since, ms), visitors("/browser", since, ms), visitors("midnight", eve, ms)]);
     if (telegram === null || browser === null || met === null) return null;
     return { here: telegram + browser, met, festive: since === eve };
   } catch { return null; }
