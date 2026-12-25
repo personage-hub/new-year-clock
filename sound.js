@@ -2,7 +2,7 @@ import { download } from "./download.js";
 import { LEAD, countdownSamples } from "./ticks.js";
 
 // Звук запускается по часам аудиосистемы, поэтому музыка вступает ровно в полночь.
-let context, gain, buffer, source, startedAt = 0, startedFrom = 0, file, loading;
+let context, gain, buffer, source, startedAt = 0, startedFrom = 0, drift = 0, file, loading;
 export const DURATION = 120;
 /** Доля скачанной музыки, 0…1. */
 export let progress = 0;
@@ -55,7 +55,14 @@ export function follow(elapsed) {
   if (!buffer || context.state !== "running") return;
   const position = elapsed + LEAD; // место на дорожке; отрицательное — ещё рано
   if (position < -3 || elapsed > DURATION - 0.5) return stop();
-  if (source && Math.abs(context.currentTime - startedAt + startedFrom - position) < 0.15) return;
+  if (source) {
+    // На загруженном телефоне часы аудио ненадолго сбиваются. Перезапуск слышен как заикание,
+    // поэтому терпим секунду и начинаем заново, только если расхождение не прошло само.
+    const drifted = Math.abs(context.currentTime - startedAt + startedFrom - position) > 0.15;
+    drift = drifted ? drift + 1 : 0;
+    if (drift < 5) return;
+  }
+  drift = 0;
   stop();
   source = context.createBufferSource();
   source.buffer = buffer;

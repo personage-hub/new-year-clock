@@ -22,7 +22,10 @@ function countdown(seconds) {
 function render(ms, m) {
   const d = new Date(ms), final = m.elapsed >= -10 && m.elapsed < 0;
   set("date", dateFormat.format(d));
-  clock.set(`${two(d.getHours())}:${two(d.getMinutes())}`);
+  // Вокруг полуночи часы идут с секундами, чтобы было видно, как всё сменяется нулями.
+  const precise = m.elapsed >= -60 && m.elapsed < sound.DURATION;
+  $("time").classList.toggle("seconds", precise);
+  clock.set(`${two(d.getHours())}:${two(d.getMinutes())}${precise ? ":" + two(d.getSeconds()) : ""}`);
   $("label").hidden = $("left").hidden = m.isNewYearDay;
   $("greeting").hidden = $("credit").hidden = !m.isNewYearDay;
   if (m.isNewYearDay) set("greeting", `С Новым ${m.year} годом!`);
