@@ -8,20 +8,28 @@ const SOURCES = [
 ];
 const CACHE = "show-v1", KEY = `show-${SIZE}.mp3`;
 
+// Общие для всех частей: зависает обычно всё соединение сразу, поэтому после сбоя
+// остальные части тоже уходят на другой адрес, а терпение растёт для медленных сетей.
+let source = 0, patience = 3000;
+
 async function part(start) {
   const end = Math.min(start + PART, SIZE);
-  for (let attempt = 0; ; attempt++) {
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), attempt < 2 ? 5000 : 15000);
+  for (;;) {
+    const used = source, abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), patience);
     try {
-      const response = await fetch(SOURCES[attempt % SOURCES.length], {
+      const response = await fetch(SOURCES[used], {
         headers: { Range: `bytes=${start}-${end - 1}` }, signal: abort.signal, cache: "no-store",
       });
       let data = await response.arrayBuffer();
       if (response.status === 200) data = data.slice(start, end); // сервер не умеет отдавать части
       if (response.ok && data.byteLength === end - start) return data;
     } catch { /* обрыв или зависание — следующая попытка */ } finally { clearTimeout(timer); }
-    await new Promise(r => setTimeout(r, Math.min(300 * (attempt + 1), 3000)));
+    if (source === used) { // первый заметивший переключает всех
+      source = (used + 1) % SOURCES.length;
+      patience = Math.min(patience * 1.5, 20000);
+    }
+    await new Promise(r => setTimeout(r, 300));
   }
 }
 
