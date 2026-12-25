@@ -24,6 +24,7 @@ main {
 #left { font-size: calc(var(--small) * 1.15); font-weight: 600; font-variant-numeric: tabular-nums; }
 #greeting { font-size: calc(var(--small) * 1.7); font-weight: 600; color: #ffdb80; }
 #status { margin-top: 6px; font-size: max(12px, calc(var(--small) * .65)); opacity: .7; }
+#together { margin: 10px 16px 0; font-size: max(13px, calc(var(--small) * .75)); color: #ffdb80; opacity: .9; min-height: 1.3em; }
 #credit { position: fixed; left: calc(env(safe-area-inset-left) + 12px); bottom: calc(var(--bottom) + 62px); font-size: 9px; line-height: 1.35; opacity: .4; }
 #credit a { text-decoration: none; }
 a { color: inherit; pointer-events: auto; }
