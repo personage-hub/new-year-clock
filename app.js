@@ -115,4 +115,5 @@ if (window.Telegram) telegram(); else $("tg").addEventListener("load", telegram)
 
 keepAwake();
 resync();
+sound.preload().catch(() => {}); // не вышло — повторим по нажатию
 requestAnimationFrame(frame);

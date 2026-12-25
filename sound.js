@@ -1,6 +1,14 @@
 // Звук запускается по часам аудиосистемы, поэтому музыка вступает ровно в полночь.
-let context, gain, buffer, source, startedAt = 0, startedFrom = 0, loading;
+let context, gain, buffer, source, startedAt = 0, startedFrom = 0, file, loading;
 export const DURATION = 120;
+
+/** Скачивает музыку заранее, чтобы к нажатию и тем более к полуночи она уже была на устройстве. */
+export function preload() {
+  file ||= fetch("show.mp3")
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .catch(error => { file = null; throw error; });
+  return file;
+}
 
 /** Вызывать из обработчика нажатия: иначе браузер не разрешит звук. */
 export async function enable() {
@@ -12,11 +20,10 @@ export async function enable() {
     gain.connect(context.destination);
   }
   const resumed = context.resume();
-  loading ||= fetch("show.mp3")
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  loading ||= preload()
     .then(data => new Promise((ok, fail) => context.decodeAudioData(data, ok, fail)))
     .then(decoded => { buffer = decoded; })
-    .catch(error => { loading = null; throw error; });
+    .catch(error => { file = loading = null; throw error; });
   await Promise.all([resumed, loading]);
 }
 
