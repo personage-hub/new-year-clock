@@ -1,4 +1,5 @@
 import { download } from "./download.js";
+import { LEAD, countdownSamples } from "./ticks.js";
 
 // Звук запускается по часам аудиосистемы, поэтому музыка вступает ровно в полночь.
 let context, gain, buffer, source, startedAt = 0, startedFrom = 0, file, loading;
@@ -24,9 +25,21 @@ export async function enable() {
   const resumed = context.resume();
   loading ||= preload()
     .then(data => new Promise((ok, fail) => context.decodeAudioData(data, ok, fail)))
-    .then(decoded => { buffer = decoded; })
+    .then(decoded => { buffer = withCountdown(decoded); })
     .catch(error => { file = loading = null; throw error; });
   await Promise.all([resumed, loading]);
+}
+
+/** Приклеивает отсчёт перед музыкой: одна дорожка не может разойтись сама с собой. */
+function withCountdown(music) {
+  const lead = countdownSamples(music.sampleRate);
+  const whole = context.createBuffer(music.numberOfChannels, lead.length + music.length, music.sampleRate);
+  for (let c = 0; c < music.numberOfChannels; c++) {
+    const channel = whole.getChannelData(c);
+    channel.set(lead);
+    channel.set(music.getChannelData(c), lead.length);
+  }
+  return whole;
 }
 
 export const resume = () => context?.state !== "running" && context?.resume().catch(() => {});
@@ -40,13 +53,14 @@ export function stop() {
 /** Держит музыку в согласии с часами: ставит старт заранее, догоняет после паузы. */
 export function follow(elapsed) {
   if (!buffer || context.state !== "running") return;
-  if (elapsed < -3 || elapsed > DURATION - 0.5) return stop();
-  if (source && Math.abs(context.currentTime - startedAt + startedFrom - elapsed) < 0.15) return;
+  const position = elapsed + LEAD; // место на дорожке; отрицательное — ещё рано
+  if (position < -3 || elapsed > DURATION - 0.5) return stop();
+  if (source && Math.abs(context.currentTime - startedAt + startedFrom - position) < 0.15) return;
   stop();
   source = context.createBufferSource();
   source.buffer = buffer;
   source.connect(gain);
-  startedAt = context.currentTime + Math.max(0, -elapsed);
-  startedFrom = Math.max(0, elapsed);
+  startedAt = context.currentTime + Math.max(0, -position);
+  startedFrom = Math.max(0, position);
   source.start(startedAt, startedFrom);
 }

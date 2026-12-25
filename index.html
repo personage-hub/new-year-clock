@@ -11,9 +11,9 @@
 <title>Часы до Нового года</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="https://telegram.org/js/telegram-web-app.js" async id="tg"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3"></script>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -33,7 +33,16 @@
 </main>
 <nav>
   <button id="sound" class="primary">Включить звук</button>
-  <button id="rehearse">Репетиция</button>
+  <button id="finish" hidden>Завершить репетицию</button>
 </nav>
+<button id="more" aria-label="Репетиция праздника">⋯</button>
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">Показать репетицию?</h2>
+  <p>Начнётся обратный отсчёт, а за ним салют с музыкой. Через 2 минуты вернётся настоящее время.</p>
+  <form method="dialog">
+    <button value="no">Отмена</button>
+    <button id="rehearse" value="yes" class="primary">Начать</button>
+  </form>
+</dialog>
 </body>
 </html>

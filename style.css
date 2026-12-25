@@ -25,10 +25,17 @@ main {
 #status { margin-top: 6px; font-size: max(12px, calc(var(--small) * .65)); opacity: .7; }
 #credit { margin: 6px 16px 0; font-size: max(11px, calc(var(--small) * .45)); opacity: .7; }
 a { color: inherit; pointer-events: auto; }
-#count {
-  position: absolute; top: 0; left: 50%; font-size: min(var(--digit), 20vh); line-height: 1.1; font-weight: 700;
-  font-variant-numeric: tabular-nums; text-shadow: 0 0 .3em currentColor; will-change: transform;
-}
+#count { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: min(var(--digit), 20vh); line-height: 1.1; font-weight: 700; transition: color .4s; filter: drop-shadow(0 0 .15em currentColor); text-shadow: none; }
+.roller { white-space: pre; font-variant-numeric: tabular-nums; }
+.roller > span { display: inline-grid; clip-path: inset(0 -.1em); }
+.roller > span > span { grid-area: 1 / 1; }
+.roller .in { animation: in .55s cubic-bezier(.3, .9, .3, 1) both; }
+.roller .out { animation: out .55s cubic-bezier(.3, .9, .3, 1) both; }
+.up { --from: 100%; --to: -100%; }
+.down { --from: -100%; --to: 100%; }
+@keyframes in { from { transform: translateY(var(--from)); opacity: 0; } }
+@keyframes out { to { transform: translateY(var(--to)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .roller .in, .roller .out { animation-duration: 1ms; } }
 nav { position: fixed; left: 0; right: 0; bottom: calc(var(--bottom) + 12px); display: flex; gap: 10px; justify-content: center; }
 button {
   min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; cursor: pointer;
@@ -36,3 +43,9 @@ button {
 }
 button.primary { background: #ffdb80; color: #1b1503; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#more { position: fixed; right: 12px; bottom: calc(var(--bottom) + 12px); width: 44px; padding: 0; font-size: 20px; background: none; opacity: .55; }
+dialog { width: min(340px, calc(100vw - 40px)); padding: 22px; border: 0; border-radius: 20px; color: #fff; background: #14204a; }
+dialog::backdrop { background: rgb(2 5 18 / .6); }
+dialog h2 { margin: 0 0 8px; font-size: 20px; }
+dialog p { margin: 0 0 18px; line-height: 1.4; color: #c6d0ee; }
+dialog form { display: flex; gap: 10px; justify-content: flex-end; }

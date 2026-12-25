@@ -1,10 +1,11 @@
 import { now, sync, moment } from "./clock.js";
 import * as sound from "./sound.js";
 import { Scene } from "./scene.js";
+import { Roller } from "./roller.js";
 
 const $ = id => document.getElementById(id);
 const scene = new Scene($("scene"));
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const clock = new Roller($("time"), "up"), left = new Roller($("left"), "down"), last10 = new Roller($("count"), "down");
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" });
 const COLORS = ["#ffd966", "#ff668c", "#66ffff", "#70ff66", "#ffb066"];
 let shift = 0, rehearsing = false, synced = false, audio = "off"; // off | loading | on | muted | error
@@ -21,25 +22,22 @@ function countdown(seconds) {
 function render(ms, m) {
   const d = new Date(ms), final = m.elapsed >= -10 && m.elapsed < 0;
   set("date", dateFormat.format(d));
-  set("time", `${two(d.getHours())}:${two(d.getMinutes())}`);
+  clock.set(`${two(d.getHours())}:${two(d.getMinutes())}`);
   $("label").hidden = $("left").hidden = m.isNewYearDay;
   $("greeting").hidden = $("credit").hidden = !m.isNewYearDay;
   if (m.isNewYearDay) set("greeting", `С Новым ${m.year} годом!`);
-  else set("left", countdown(-m.elapsed));
+  else left.set(countdown(-m.elapsed));
   set("status", synced ? "точное время" : "время устройства");
   $("info").classList.toggle("away", final);
   $("count").hidden = !final;
   if (final) {
-    const left = -m.elapsed, second = Math.ceil(left), p = second - left;
-    const bounce = calm.matches ? 1 : 1 + 0.55 * Math.exp(-6 * p) * Math.cos(14 * p);
-    const sway = calm.matches ? 0 : 9 * Math.exp(-3 * p) * Math.sin(12 * p) * (second % 2 ? -1 : 1);
-    set("count", String(second));
+    const second = Math.ceil(-m.elapsed);
+    last10.set(String(second));
     $("count").style.color = COLORS[second % 5];
-    $("count").style.transform = `translateX(-50%) scale(${bounce}) rotate(${sway}deg)`;
   }
   const show = m.elapsed > -15 && m.elapsed < sound.DURATION;
-  $("rehearse").hidden = show && !rehearsing;
-  set("rehearse", rehearsing ? "Завершить репетицию" : "Репетиция");
+  $("finish").hidden = !rehearsing;
+  $("more").hidden = show || rehearsing;
   set("sound", { off: "Включить звук", loading: `Загружаю звук ${Math.floor(sound.progress * 100)}%`, on: "Звук включён", muted: "Звук выключен", error: "Нет звука, повторить" }[audio]);
   $("sound").classList.toggle("primary", audio === "off" || audio === "error");
 }
@@ -82,8 +80,9 @@ $("sound").onclick = () => {
     sound.resume();
   } else enableSound();
 };
+$("more").onclick = () => $("ask").showModal();
+$("finish").onclick = endRehearsal;
 $("rehearse").onclick = () => {
-  if (rehearsing) return endRehearsal();
   enableSound();
   rehearsing = true;
   shift = new Date(moment(now()).year, 0, 1).getTime() - 12000 - now();
