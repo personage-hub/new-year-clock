@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04081a">
+<meta name="description" content="Часы, которые встретят Новый год вместе с вами: отсчёт, салют и музыка ровно в полночь.">
+<meta property="og:title" content="Часы до Нового года">
+<meta property="og:description" content="Отсчёт, салют и музыка ровно в полночь.">
+<meta property="og:image" content="icon.png">
+<title>Часы до Нового года</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://telegram.org/js/telegram-web-app.js" async id="tg"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+  <div id="date"></div>
+  <div id="time" role="timer"></div>
+  <div id="below">
+    <div id="info">
+      <div id="label">До Нового года</div>
+      <div id="left"></div>
+      <div id="greeting" hidden></div>
+      <div id="status"></div>
+      <div id="credit" hidden>Музыка: <a href="https://incompetech.com" target="_blank" rel="noopener">Christmas Rap</a> — Kevin MacLeod, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, сокращена, добавлены залпы</div>
+    </div>
+    <div id="count" hidden></div>
+  </div>
+</main>
+<nav>
+  <button id="sound" class="primary">Включить звук</button>
+  <button id="rehearse">Репетиция</button>
+</nav>
+</body>
+</html>

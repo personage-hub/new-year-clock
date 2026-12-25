@@ -1,0 +1,118 @@
+import { now, sync, moment } from "./clock.js";
+import * as sound from "./sound.js";
+import { Scene } from "./scene.js";
+
+const $ = id => document.getElementById(id);
+const scene = new Scene($("scene"));
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const dateFormat = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+const COLORS = ["#ffd966", "#ff668c", "#66ffff", "#70ff66", "#ffb066"];
+let shift = 0, rehearsing = false, synced = false, audio = "off"; // off | loading | on | muted | error
+
+const two = n => String(n).padStart(2, "0");
+const set = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+const time = () => now() + shift;
+
+function countdown(seconds) {
+  const s = Math.ceil(seconds), clock = `${two(Math.floor(s / 3600) % 24)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+  return s >= 86400 ? `${Math.floor(s / 86400)} д  ${clock}` : clock;
+}
+
+function render(ms, m) {
+  const d = new Date(ms), final = m.elapsed >= -10 && m.elapsed < 0;
+  set("date", dateFormat.format(d));
+  set("time", `${two(d.getHours())}:${two(d.getMinutes())}`);
+  $("label").hidden = $("left").hidden = m.isNewYearDay;
+  $("greeting").hidden = $("credit").hidden = !m.isNewYearDay;
+  if (m.isNewYearDay) set("greeting", `С Новым ${m.year} годом!`);
+  else set("left", countdown(-m.elapsed));
+  set("status", synced ? "точное время" : "время устройства");
+  $("info").classList.toggle("away", final);
+  $("count").hidden = !final;
+  if (final) {
+    const left = -m.elapsed, second = Math.ceil(left), p = second - left;
+    const bounce = calm.matches ? 1 : 1 + 0.55 * Math.exp(-6 * p) * Math.cos(14 * p);
+    const sway = calm.matches ? 0 : 9 * Math.exp(-3 * p) * Math.sin(12 * p) * (second % 2 ? -1 : 1);
+    set("count", String(second));
+    $("count").style.color = COLORS[second % 5];
+    $("count").style.transform = `translateX(-50%) scale(${bounce}) rotate(${sway}deg)`;
+  }
+  const show = m.elapsed > -15 && m.elapsed < sound.DURATION;
+  $("rehearse").hidden = show && !rehearsing;
+  set("rehearse", rehearsing ? "Завершить репетицию" : "Репетиция");
+  set("sound", { off: "Включить звук", loading: "Загружаю звук…", on: "Звук включён", muted: "Звук выключен", error: "Нет звука, повторить" }[audio]);
+  $("sound").classList.toggle("primary", audio === "off" || audio === "error");
+}
+
+let last = 0;
+function frame(stamp) {
+  requestAnimationFrame(frame);
+  const ms = time(), m = moment(ms), show = m.elapsed > -15 && m.elapsed < sound.DURATION + 4;
+  // Вне праздника хватает 30 кадров/с — экран может гореть весь вечер.
+  if (!show && stamp - last < 30) return;
+  last = stamp;
+  scene.draw((ms / 1000) % 100000, m.elapsed);
+  render(ms, m);
+}
+
+// Отдельный таймер: музыка не должна зависеть от частоты кадров.
+setInterval(() => {
+  const { elapsed } = moment(time());
+  sound.follow(elapsed);
+  if (rehearsing && elapsed > sound.DURATION) endRehearsal();
+}, 200);
+
+function endRehearsal() {
+  rehearsing = false;
+  shift = 0;
+  sound.stop();
+}
+
+async function enableSound() {
+  keepAwake();
+  if (audio === "on" || audio === "muted" || audio === "loading") return sound.resume();
+  audio = "loading";
+  try { await sound.enable(); audio = "on"; } catch { audio = "error"; }
+}
+
+$("sound").onclick = () => {
+  if (audio === "on" || audio === "muted") {
+    audio = audio === "on" ? "muted" : "on";
+    sound.setMuted(audio === "muted");
+    sound.resume();
+  } else enableSound();
+};
+$("rehearse").onclick = () => {
+  if (rehearsing) return endRehearsal();
+  enableSound();
+  rehearsing = true;
+  shift = new Date(moment(now()).year, 0, 1).getTime() - 12000 - now();
+};
+
+let lock;
+async function keepAwake() {
+  if (lock && !lock.released) return;
+  try { lock = await navigator.wakeLock?.request("screen"); } catch { /* не везде разрешено */ }
+}
+
+async function resync() { if (await sync()) synced = true; }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  keepAwake(); sound.resume(); resync();
+});
+setInterval(resync, 15 * 60 * 1000);
+
+function telegram() {
+  const app = window.Telegram?.WebApp;
+  if (!app?.initData) return; // открыто в обычном браузере
+  app.ready();
+  app.expand();
+  if (app.isVersionAtLeast("6.1")) { app.setHeaderColor("#04081a"); app.setBackgroundColor("#04081a"); }
+  if (app.isVersionAtLeast("7.7")) app.disableVerticalSwipes();
+  if (app.isVersionAtLeast("8.0") && ["ios", "android"].includes(app.platform)) app.requestFullscreen();
+}
+if (window.Telegram) telegram(); else $("tg").addEventListener("load", telegram);
+
+keepAwake();
+resync();
+requestAnimationFrame(frame);
